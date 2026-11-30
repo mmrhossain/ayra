@@ -2,6 +2,9 @@ import { cn } from "@/lib/utils";
 import * as React from "react";
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+  const isTemporalInput =
+    type === "date" || type === "datetime-local" || type === "time";
+
   return (
     <input
       type={type}
@@ -13,7 +16,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         className,
         type === "password" &&
           "font-mono text-lg tracking-wider placeholder:text-xs placeholder:tracking-normal",
-        (type === "date" || type === "datetime-local" || type === "time") && "text-xs 2xl:text-sm"
+        isTemporalInput && "box-border min-w-0 max-w-full text-base"
       )}
       {...props}
     />

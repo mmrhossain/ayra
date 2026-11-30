@@ -4,7 +4,7 @@ import type { PublicSettings, SettingsEnvelope } from "@/features/settings/types
 export async function fetchPublicSettings(): Promise<PublicSettings> {
   const res = await api.get<SettingsEnvelope<PublicSettings>>(
     "/settings/public",
-    { cache: "no-store" },
+    { next: { revalidate: 300, tags: ["public-settings"] } },
   );
   return res.data;
 }

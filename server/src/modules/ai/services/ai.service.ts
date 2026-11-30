@@ -168,6 +168,15 @@ function extractSearchQuery(message: string): string {
   return cleaned || message;
 }
 
+function isGeneralProductBrowse(message: string): boolean {
+  const normalized = normalizeMessage(message);
+  return (
+    /\b(?:show|browse|recommend|suggest|give|see)\b.{0,35}\b(?:some\s+)?(?:products?|items?)\b/i.test(normalized) ||
+    /\b(?:amak|amake)\b.{0,35}\b(?:kichu|kisu)\b.{0,20}\b(?:products?|items?)\b.{0,20}\b(?:dekhaw|dekhao|dekhan|dao|den)\b/i.test(normalized) ||
+    /\b(?:products?|items?)\b.{0,25}\b(?:dekhaw|dekhao|dekhan|dao|den)\b/i.test(normalized)
+  );
+}
+
 const SMALLTALK =
   /^(hi|hello|hey|thanks|thank you|ok|okay|bye|how are you(?: doing)?|how's it going|what's up|হ্যালো|হাই|ধন্যবাদ)\b/i;
 
@@ -369,7 +378,9 @@ async function getProductContext(
   query: string,
 ): Promise<{ context: string; products: ChatProduct[]; total: number }> {
   const { query: withoutPriceRange, range: priceRange } = extractPriceRange(query);
-  const search = extractSearchQuery(withoutPriceRange);
+  const search = isGeneralProductBrowse(withoutPriceRange)
+    ? ""
+    : extractSearchQuery(withoutPriceRange);
   const cacheKey = `ai:product-search:${search}:${priceRange.minPrice ?? ""}:${priceRange.maxPrice ?? ""}`;
 
   try {
@@ -397,12 +408,12 @@ async function getProductContext(
       }
     }
 
-    let result = await searchProducts(search, undefined, priceRange);
-    if (!result.items.length) {
+    let result = await searchProducts(search || undefined, undefined, priceRange);
+    if (!result.items.length && search) {
       const categoryPath = await findMatchingCategoryPath(search);
       if (categoryPath) result = await searchProducts(undefined, categoryPath, priceRange);
     }
-    if (!result.items.length) {
+    if (!result.items.length && search) {
       const tokens = search.split(/\s+/).filter((token) => token.length >= 3);
       for (const token of tokens) {
         if (token === search) continue;

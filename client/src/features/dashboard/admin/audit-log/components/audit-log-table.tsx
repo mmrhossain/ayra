@@ -307,7 +307,7 @@ export function AuditLogTable({
         </div>
       ) : null}
 
-      <div className="hidden min-w-0 rounded-xl border lg:block">
+      <div className="min-w-0 rounded-xl border">
         {query.isFetching && !query.isFetched && items.length === 0 ? (
           <div className="space-y-2 p-4">
             {Array.from({ length: 6 }).map((_, index) => (
@@ -315,7 +315,7 @@ export function AuditLogTable({
             ))}
           </div>
         ) : (
-          <Table className="min-w-[900px]">
+          <Table className="min-w-[1000px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Date &amp; Time</TableHead>
@@ -323,6 +323,7 @@ export function AuditLogTable({
                 <TableHead>Action</TableHead>
                 <TableHead>Entity</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Source</TableHead>
                 <TableHead>Duration</TableHead>
                 <TableHead className="text-right">Details</TableHead>
               </TableRow>
@@ -330,7 +331,7 @@ export function AuditLogTable({
             <TableBody>
               {items.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="h-24 text-center">
+                  <TableCell colSpan={8} className="h-24 text-center">
                     No audit log entries found.
                   </TableCell>
                 </TableRow>
@@ -388,6 +389,7 @@ export function AuditLogTable({
                         ) : null}
                       </div>
                     </TableCell>
+                    <TableCell>{item.source}</TableCell>
                     <TableCell className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
                       {formatAuditDuration(item.durationMs)}
                     </TableCell>
@@ -407,76 +409,6 @@ export function AuditLogTable({
               )}
             </TableBody>
           </Table>
-        )}
-      </div>
-
-      <div className="space-y-3 lg:hidden">
-        {query.isFetching && !query.isFetched && items.length === 0 ? (
-          Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="space-y-3 rounded-xl border p-4">
-              <Skeleton className="h-4 w-1/2" />
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-12 w-full" />
-            </div>
-          ))
-        ) : items.length === 0 ? (
-          <div className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
-            No audit log entries found.
-          </div>
-        ) : (
-          items.map((item) => (
-            <article key={item.id} className="min-w-0 space-y-3 rounded-xl border bg-card p-3 shadow-sm sm:p-4">
-              <div className="flex min-w-0 items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">{formatAuditTimestamp(item.createdAt)}</p>
-                  <p className="mt-1 break-words text-sm font-semibold">{formatAuditActor(item)}</p>
-                  {item.actorRole ? <p className="text-xs text-muted-foreground">{item.actorRole}</p> : null}
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="shrink-0"
-                  onClick={() => setSelected(item)}
-                  aria-label={`View audit entry ${item.id}`}
-                >
-                  View
-                </Button>
-              </div>
-
-              <div className="min-w-0 space-y-1 border-t pt-3">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <span className="w-fit shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs font-semibold">
-                    {item.method}
-                  </span>
-                  <span className="min-w-0 break-words text-sm font-medium">{item.action ?? "-"}</span>
-                </div>
-                <p className="break-all font-mono text-xs text-muted-foreground">{item.path}</p>
-              </div>
-
-              <div className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-3 border-t pt-3 text-sm">
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Entity</p>
-                  <p className="mt-1 break-words">{formatAuditEntity(item)}</p>
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Status</p>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <StatusBadge variant={statusVariant(item.statusCode)}>{item.statusCode}</StatusBadge>
-                    {item.outcome === "FAILURE" ? <StatusBadge variant="danger">FAILED</StatusBadge> : null}
-                  </div>
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Duration</p>
-                  <p className="mt-1 tabular-nums">{formatAuditDuration(item.durationMs)}</p>
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Source</p>
-                  <p className="mt-1 break-words">{item.source}</p>
-                </div>
-              </div>
-            </article>
-          ))
         )}
       </div>
 

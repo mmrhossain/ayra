@@ -32,6 +32,7 @@ import {
   updateSettingsGroup,
 } from "@/features/dashboard/admin/settings/api/settings";
 import { PUBLIC_SETTINGS_QUERY_KEY } from "@/features/settings/public-settings-provider";
+import { revalidateStorefrontTags } from "@/lib/api/revalidate";
 import type {
   AdminSettingField,
   AdminSettingGroup,
@@ -233,6 +234,9 @@ export function SettingsGroupCard({
       );
       await queryClient.invalidateQueries({
         queryKey: PUBLIC_SETTINGS_QUERY_KEY,
+      });
+      void revalidateStorefrontTags(["public-settings"]).catch((error) => {
+        console.error("Could not revalidate public store settings", error);
       });
       toast.success(`${group.label} settings saved`);
       setSecrets({});

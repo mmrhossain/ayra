@@ -2,7 +2,12 @@
 
 import { revalidateTag } from "next/cache";
 import { dashboardApi, DashboardApiError, type Envelope } from "@/lib/api/dashboard";
-import { hasAdminPermission, type AdminAccess, type AdminPermission } from "@/lib/admin-permissions";
+import {
+  hasAdminAction,
+  hasAdminPermission,
+  type AdminAccess,
+  type AdminPermission,
+} from "@/lib/admin-permissions";
 
 const TAG_SCOPES = new Map<string, AdminPermission[]>([
   ["home", ["catalog", "content"]],
@@ -15,6 +20,7 @@ const TAG_SCOPES = new Map<string, AdminPermission[]>([
   ["blogs", ["content"]],
   ["faqs", ["content"]],
   ["legal", ["content"]],
+  ["public-settings", ["settings"]],
 ]);
 
 export async function revalidateStorefrontTags(tags: string[]) {
@@ -29,7 +35,12 @@ export async function revalidateStorefrontTags(tags: string[]) {
 
   try {
     const { data } = await dashboardApi.get<Envelope<AdminAccess>>("/session/access");
-    if (!scopes.every(scope => scope?.some(permission => hasAdminPermission(data, permission)))) return;
+    const canRevalidate = unique.every((tag, index) =>
+      tag === "public-settings"
+        ? hasAdminAction(data, "settings:write")
+        : scopes[index]?.some(permission => hasAdminPermission(data, permission)),
+    );
+    if (!canRevalidate) return;
   } catch (error) {
     if (error instanceof DashboardApiError && (error.status === 401 || error.status === 403)) return;
     throw error;
