@@ -101,6 +101,8 @@ Run `npm run test:server` against a disposable database whose name contains `tes
 
 The [Compose file](docker-compose.yml) defines the storefront, API, PostgreSQL, and Redis. The [API image](server/Dockerfile) applies migrations at startup, and the [client image](client/Dockerfile) runs Next.js standalone output. Compose uses local database credentials and localhost origins. Set deployment-specific secrets, HTTPS origins, provider callbacks, and database backups before using it outside local development.
 
+The API starts its polling workers only when `RUN_BACKGROUND_WORKERS=true` and the process is not running in Vercel. Keep that flag unset/false for Vercel request-serving deployments. Run `npm run start:worker` as exactly one persistent worker process outside Vercel to process queued notifications, expire reservations, clean media/idempotency records, and refresh product metrics. For separate API and worker deployments, set `RUN_BACKGROUND_WORKERS=false` on the API and run the worker command on a persistent host with the same database, Redis, and provider environment variables.
+
 ## License
 
 [MIT](LICENSE)

@@ -1,67 +1,36 @@
 import app from "./app.ts";
 import { env } from "./config/env.ts";
 import { assertCloudinaryConfigured } from "./lib/cloudinary.ts";
-import { prisma } from "./lib/prisma.ts";
-import { redis } from "./lib/redis.ts";
 import {
-  startIdempotencyCleanupWorker,
-  stopIdempotencyCleanupWorker,
-} from "./common/worker/idempotency-cleanup.worker.ts";
-import {
-  startReservationExpiryWorker,
-  stopReservationExpiryWorker,
-} from "./modules/catalog/inventory/worker/reservation-expiry.worker.ts";
-import {
-  startProductMetricsWorker,
-  stopProductMetricsWorker,
-} from "./modules/catalog/product/worker/product-metrics.worker.ts";
-import { startMediaWorker, stopMediaWorker } from "./modules/media/worker/media.worker.ts";
-import {
-  startNotificationWorker,
-  stopNotificationWorker,
-} from "./modules/notification/worker/notification.worker.ts";
+  closeWorkerConnections,
+  startBackgroundWorkers,
+} from "./common/worker/background-workers.ts";
 
 assertCloudinaryConfigured();
+
+const isVercelRuntime = Boolean(
+  process.env.VERCEL === "1" ||
+    process.env.VERCEL_ENV ||
+    process.env.VERCEL_PROJECT_ID,
+);
+const shouldStartBackgroundWorkers =
+  process.env.RUN_BACKGROUND_WORKERS === "true" && !isVercelRuntime;
 
 const server = app.listen(env.PORT, () => {
   console.log(`Server running on port ${env.PORT}`);
 });
 
-// Function to warm up Neon and start workers safely
-async function initializeApp() {
-  const maxRetries = 3;
-  let attempt = 0;
-
-  while (attempt < maxRetries) {
-    try {
-      attempt++;
-      console.log(`Waking up database (attempt ${attempt}/${maxRetries})...`);
-      // Force a lightweight query to wake up Neon's serverless compute
-      await prisma.$executeRawUnsafe(`SELECT 1`);
-      console.log("Database is awake and connected!");
-      break;
-    } catch (error) {
-      console.warn(`Database wake-up failed (attempt ${attempt}):`, error);
-      if (attempt >= maxRetries) {
-        console.error(
-          "Could not wake up database on startup. Starting workers anyway, they will retry..."
-        );
-      } else {
-        // Wait 3 seconds before retrying the wake-up
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-      }
-    }
-  }
-
-  // Now safely start background workers after the wake-up attempt
-  startNotificationWorker();
-  startReservationExpiryWorker();
-  startMediaWorker();
-  startIdempotencyCleanupWorker();
-  startProductMetricsWorker();
+if (shouldStartBackgroundWorkers) {
+  void startBackgroundWorkers().catch((error) => {
+    console.error("Background worker startup failed", error);
+  });
+} else {
+  console.info(
+    isVercelRuntime
+      ? "Background workers are disabled in Vercel request-serving deployments. Run `npm run start:worker` on one persistent worker instance."
+      : "Background workers are disabled. Set RUN_BACKGROUND_WORKERS=true to enable them.",
+  );
 }
-
-initializeApp();
 
 const FORCE_EXIT_MS = 10_000;
 let shuttingDown = false;
@@ -78,31 +47,10 @@ const shutdown = (signal: string) => {
   }, FORCE_EXIT_MS);
   forceTimer.unref?.();
 
-  const workersDrained = Promise.all([
-    stopNotificationWorker(),
-    stopReservationExpiryWorker(),
-    stopMediaWorker(),
-    stopIdempotencyCleanupWorker(),
-    stopProductMetricsWorker(),
-  ]).catch((err) => {
-    console.error("Worker drain failed", err);
-  });
-
   server.close(async () => {
-    await workersDrained;
-
-    try {
-      await prisma.$disconnect();
-    } catch (err) {
-      console.error("Prisma disconnect failed", err);
-    }
-
-    try {
-      if (redis) await redis.quit();
-    } catch (err) {
-      console.error("Redis quit failed", err);
-    }
-
+    await closeWorkerConnections().catch((error) => {
+      console.error("Worker shutdown failed", error);
+    });
     process.exit(0);
   });
 };
