@@ -39,10 +39,7 @@ const envSchema = z.object({
   LOW_STOCK_THRESHOLD: z.coerce.number().int().min(0).default(10),
 
   // Bangladesh geography reference API (server-side proxy with caching)
-  GEO_API_URL: z
-    .string()
-    .url()
-    .default("https://bd-geo-location.vercel.app/api/v1"),
+  GEO_API_URL: z.string().url(),
   GEO_API_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
   GEO_CACHE_TTL_SECONDS: z.coerce.number().int().nonnegative().default(86400),
 
