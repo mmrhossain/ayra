@@ -188,6 +188,10 @@
   }
 }
 
+[data-storefront-content]:has([data-storefront-compact]) {
+  min-height: 0;
+}
+
 @utility storefront-page-start {
   padding-block-start: var(--storefront-page-start);
 }

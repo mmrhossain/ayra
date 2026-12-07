@@ -16,6 +16,7 @@ import {
 import { authClient } from "@/lib/api/auth/auth-client";
 import { bdPhoneSchema } from "@/lib/validators/bangladesh";
 import { locationStore } from "@/stores/location.store";
+import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -226,18 +227,47 @@ const CheckOutForm = ({ cartReady, onContinue }: CheckOutFormProps) => {
       }}
     >
       {formBusy ? (
-        <p
-          role="status"
-          aria-live="polite"
-          className="flex items-center gap-2 rounded-lg border border-border bg-muted/60 px-3 py-2 text-sm text-muted-foreground"
-        >
-          <span
-            className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-primary border-t-transparent"
-            aria-hidden
-          />
-          Preparing your checkout...
-        </p>
+        <div className="absolute right-0 top-0 z-10">
+          <p
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-sm"
+          >
+            <span
+              className="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-primary border-t-transparent"
+              aria-hidden
+            />
+            Loading details
+          </p>
+        </div>
       ) : null}
+      {formBusy ? (
+        <div aria-hidden="true" className="space-y-7 sm:space-y-8">
+          <CheckoutSection title="Contact info">
+            <div className="space-y-3">
+              <Skeleton className="h-11 w-full rounded-[3px] sm:h-12" />
+              <Skeleton className="h-11 w-full rounded-[3px] sm:h-12" />
+            </div>
+          </CheckoutSection>
+          <CheckoutSection title="Shipping address">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Skeleton className="h-11 w-full rounded-[3px] sm:h-12" />
+              <Skeleton className="h-11 w-full rounded-[3px] sm:h-12" />
+            </div>
+            <Skeleton className="h-11 w-full rounded-[3px] sm:h-12" />
+            <Skeleton className="h-11 w-full rounded-[3px] sm:h-12" />
+            <Skeleton className="h-11 w-full rounded-[3px] sm:h-12" />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Skeleton className="h-11 w-full rounded-[3px] sm:h-12" />
+              <Skeleton className="h-11 w-full rounded-[3px] sm:h-12" />
+            </div>
+          </CheckoutSection>
+          <CheckoutStepActions>
+            <Skeleton className="h-11 w-full min-w-[132px] sm:h-12 sm:w-[148px]" />
+          </CheckoutStepActions>
+        </div>
+      ) : (
+        <>
       <CheckoutSection
         title="Contact info"
         action={
@@ -386,6 +416,8 @@ const CheckOutForm = ({ cartReady, onContinue }: CheckOutFormProps) => {
           Shipping
         </CheckoutCta>
       </CheckoutStepActions>
+        </>
+      )}
     </form>
   );
 };

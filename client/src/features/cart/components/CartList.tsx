@@ -51,7 +51,7 @@ const CartList = () => {
   if (!ownerReady) return <CartListSkeleton />;
   if (!cart && cartQuery.isError) {
     return (
-      <div className="container storefront-page-start space-y-3 text-center">
+      <div data-storefront-compact className="container storefront-page-start space-y-3 text-center">
         <p role="alert">{toCartErrorMessage(cartQuery.error)}</p>
         <Button type="button" onClick={() => void cartQuery.refetch()}>Try again</Button>
       </div>
@@ -69,7 +69,7 @@ const CartList = () => {
   );
 
   return (
-    <section className="container storefront-page-start mx-auto min-w-0 max-w-6xl xl:max-w-7xl 2xl:max-w-[88rem]">
+    <section data-storefront-compact className="container storefront-page-start mx-auto min-w-0 max-w-6xl xl:max-w-7xl 2xl:max-w-[88rem]">
       <PageBreadcrumb
         className="mb-3 sm:mb-4"
         items={[{ label: "Home", href: "/" }, { label: "Cart" }]}

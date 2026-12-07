@@ -6,7 +6,11 @@ import { authClient } from "@/lib/api/auth/auth-client";
 import { formatPriceWithDecimals } from "@/lib/format";
 import { usePublicSettings } from "@/features/settings/public-settings-provider";
 import { useCartStore } from "@/stores/useCartStore";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  prefetchCheckoutCart,
+  refreshCheckoutCart,
+} from "@/features/checkout/hooks/use-checkout-cart";
 import { ArrowRight, Check, ChevronRight, LoaderCircle, Tag, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -18,6 +22,7 @@ const Subtotal = () => {
     useCartStore();
   const { data } = authClient.useSession();
   const isLogin = Boolean(data?.user);
+  const queryClient = useQueryClient();
   const router = useRouter();
   const [pendingCouponCode, setPendingCouponCode] = useState<string | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
@@ -38,6 +43,12 @@ const Subtotal = () => {
     couponCards.unshift({ code: couponCode, name: couponCode, benefit: "" });
   }
   const couponListFailed = isLogin && availableCoupons.isError && !availableCoupons.data;
+
+  const warmCheckoutCart = () => {
+    if (data?.user?.id) {
+      void prefetchCheckoutCart(queryClient, data.user.id);
+    }
+  };
 
   const subtotal = Number(totalAmount);
   const discount = Number(discountAmount);
@@ -193,10 +204,16 @@ const Subtotal = () => {
 
       <Link
         href="/checkout"
+        onPointerEnter={warmCheckoutCart}
+        onFocus={warmCheckoutCart}
         onClick={(e) => {
           if (!isLogin) {
             e.preventDefault();
             router.push("/login?redirect=/checkout");
+            return;
+          }
+          if (data?.user?.id) {
+            void refreshCheckoutCart(queryClient, data.user.id);
           }
         }}
         className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-md bg-ink text-sm font-medium text-white transition-colors hover:bg-primary sm:mt-5 sm:h-[54px] sm:text-base"
