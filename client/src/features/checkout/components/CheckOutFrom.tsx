@@ -46,7 +46,8 @@ const CheckOutForm = ({ cartReady, onContinue }: CheckOutFormProps) => {
   const userEmail = user?.email ?? "";
 
   const [hydrated, setHydrated] = useState(false);
-  const formBusy = !cartReady || sessionPending || !hydrated;
+  const formBusy = sessionPending || !hydrated;
+  const continueDisabled = formBusy || !cartReady;
 
   const {
     formState,
@@ -60,7 +61,7 @@ const CheckOutForm = ({ cartReady, onContinue }: CheckOutFormProps) => {
   } = locationStore();
 
   useEffect(() => {
-    if (!cartReady || sessionPending) return;
+    if (sessionPending) return;
     if (!userId) {
       queueMicrotask(() => setHydrated(true));
       return;
@@ -102,32 +103,36 @@ const CheckOutForm = ({ cartReady, onContinue }: CheckOutFormProps) => {
           if (division) {
             handleChange("division", division.name);
             handleChange("divisionCode", division.code);
-            await fetchDistrictList(division.code);
-            if (cancelled) return;
-            const district =
-              locationStore
-                .getState()
-                .districtList?.find((d) => d.code === saved.districtCode) ??
-              locationStore
-                .getState()
-                .districtList?.find((d) => d.name === saved.district);
-            if (district) {
+            void (async () => {
+              await fetchDistrictList(division.code);
+              if (cancelled) return;
+
+              const district =
+                locationStore
+                  .getState()
+                  .districtList?.find((item) => item.code === saved.districtCode) ??
+                locationStore
+                  .getState()
+                  .districtList?.find((item) => item.name === saved.district);
+              if (!district) return;
+
               handleChange("district", district.name);
               handleChange("districtCode", district.code);
               await fetchUpazilaList(district.code);
               if (cancelled) return;
+
               const upazila =
                 locationStore
                   .getState()
-                  .upazilaList?.find((u) => u.code === saved.upazilaCode) ??
+                  .upazilaList?.find((item) => item.code === saved.upazilaCode) ??
                 locationStore
                   .getState()
-                  .upazilaList?.find((u) => u.name === saved.thana);
+                  .upazilaList?.find((item) => item.name === saved.thana);
               if (upazila) {
                 handleChange("thana", upazila.name);
                 handleChange("upazilaCode", upazila.code);
               }
-            }
+            })();
           }
         }
       } finally {
@@ -143,7 +148,6 @@ const CheckOutForm = ({ cartReady, onContinue }: CheckOutFormProps) => {
       cancelled = true;
     };
   }, [
-    cartReady,
     userId,
     sessionPending,
     userName,
@@ -232,6 +236,11 @@ const CheckOutForm = ({ cartReady, onContinue }: CheckOutFormProps) => {
             aria-hidden
           />
           Preparing your checkout...
+        </p>
+      ) : null}
+      {!formBusy && !cartReady ? (
+        <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+          Loading your cart…
         </p>
       ) : null}
 
@@ -379,7 +388,7 @@ const CheckOutForm = ({ cartReady, onContinue }: CheckOutFormProps) => {
       </CheckoutSection>
 
       <CheckoutStepActions>
-        <CheckoutCta type="submit" disabled={formBusy}>
+        <CheckoutCta type="submit" disabled={continueDisabled}>
           Shipping
         </CheckoutCta>
       </CheckoutStepActions>
