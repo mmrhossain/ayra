@@ -238,12 +238,6 @@ const CheckOutForm = ({ cartReady, onContinue }: CheckOutFormProps) => {
           Preparing your checkout...
         </p>
       ) : null}
-      {!formBusy && !cartReady ? (
-        <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
-          Loading your cart…
-        </p>
-      ) : null}
-
       <CheckoutSection
         title="Contact info"
         action={
